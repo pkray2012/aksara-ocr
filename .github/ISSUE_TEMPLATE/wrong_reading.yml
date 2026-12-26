@@ -1,0 +1,48 @@
+name: Wrong reading
+description: The OCR read an image wrongly (missing line, wrong letter, wrong order, ...)
+title: "reading: "
+labels: [ocr-error]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Wrong readings with the image attached are the most useful reports we get.
+        **Only attach images you are allowed to share.** Do not post photos of private documents or people.
+  - type: dropdown
+    id: script
+    attributes:
+      label: Script
+      options: [Javanese (Hanacaraka), Sundanese, both / mixed]
+    validations:
+      required: true
+  - type: textarea
+    id: image
+    attributes:
+      label: Image
+      description: Drag the image here. A crop of the problem line is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Correct text
+      description: What the image says, in Unicode aksara (copy from a keyboard or transliterator).
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What the OCR returned
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Model set and version
+      description: "From Lens' model menu or `python -m aksara_ocr --list-sets`, and the git commit."
+      placeholder: "v2.5, commit abc1234"
+  - type: dropdown
+    id: source
+    attributes:
+      label: Kind of image
+      options: [phone photo of paper, phone photo of a screen, screenshot, scan, other]
