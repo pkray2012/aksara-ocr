@@ -1,0 +1,760 @@
+"""The Aksara Lens OCR pipeline: page cleanup, line finding, recognition of whole lines, word
+spaces at cuts (Sunda), letter boxes for the text layer, and the non-aksara line filter.
+
+Everything that reads an image (Lens, the evaluators, the command line) goes through
+run_pipeline(), so benchmark numbers describe what users get."""
+from __future__ import annotations
+
+import base64
+from threading import Lock
+
+import cv2
+import numpy as np
+
+from . import decode, script_filter
+from .models import get_model
+from .orthography import JAWA_BASE, JAWA_HAS_VOWEL
+from .recognizer import OCR, background_is_bright, otsu_threshold
+
+_lock = Lock()  # TFLite interpreters are not thread-safe
+
+MAX_SIDE = 2000          # downscale big phone photos before segmentation
+JUNK_CONF = 0.45         # auto mode: a line read this unsure next to good lines is noise, not text
+LOW_CONF = 0.60          # characters below this are flagged in the UI
+SUNDA_SPACE_GAP = 0.35   # gap between chunks >= this * line height -> word space (Sunda only)
+# cleanup: "focus" (crop to bright panel), "frame" (edge bars), "dots" (halftone background, specks),
+# "light" (uneven lighting)
+DEFAULT_PREP = ("focus", "frame", "dots", "light")
+ORTHO_DECODE = True     # re-read lines whose greedy reading cannot be written (decode.constrained_beam)
+DEFAULT_MODE = "auto"    # whole line at once; only very long lines are cut (see split_long_line)
+DOT_LIMIT = 4.0          # isolated dots per 1000 px that mark a dotted background
+MAX_LINE_ASPECT = 16.0   # ink width / ink height above which a line is cut
+
+
+
+# ------------------------------------------------------------------ segmentation with boxes
+# Mirrors recognizer.segment_into_lines / recognizer.segment_line_vertically but also returns coordinates.
+# check_parity() asserts the crops are identical to the eval functions.
+def lines_with_boxes(gray: np.ndarray, min_lh: int | None = None) -> list[tuple[int, int]]:
+    """min_lh: shortest run of text rows kept as a line (default: 2.5% of the image, 5-24 px).
+    Mode auto passes a small value and lets drop_thin_strips judge short runs by their ink:
+    a line without marks above/below can be under 2.5% of a page of many lines."""
+    h, w = gray.shape
+    otsu = otsu_threshold(gray)
+    text_mask = gray <= otsu if background_is_bright(gray) else gray > otsu
+    is_text_row = text_mask.sum(axis=1) > min(max(int(np.ceil(w * 0.003)), 1), 6)
+    if min_lh is None:
+        min_lh = min(max(int(np.ceil(h * 0.025)), 5), 24)
+    max_gap = min(max(int(round(min_lh * 0.8)), 6), 25)
+    spans, start, blank = [], None, 0
+
+    def emit(s, e):
+        lh = e - s
+        if lh >= min_lh:
+            pad = min(max(int(np.ceil(lh * 0.15)), 4), 15)
+            y0 = max(0, s - pad)
+            spans.append((y0, y0 + min(h - y0, lh + 2 * pad)))
+
+    for y in range(h):
+        if is_text_row[y]:
+            if start is None:
+                start = y
+            blank = 0
+        elif start is not None:
+            blank += 1
+            if blank > max_gap:
+                # last text row is y - blank. The end is exclusive, so this drops that row; the
+                # model was trained on these crops and +1 made NusaAksara Sunda worse (53 -> 63 edits)
+                emit(start, y - blank)
+                start, blank = None, 0
+    if start is not None:
+        emit(start, h - blank)
+    return spans or [(0, h)]
+
+
+def chunks_with_boxes(line: np.ndarray) -> list[tuple[int, int]]:
+    """x-ranges (in line coordinates) of the chunks recognizer.segment_line_vertically produces."""
+    h, w = line.shape
+    otsu = otsu_threshold(line)
+    text_mask = line <= otsu if background_is_bright(line) else line > otsu
+    col = text_mask.sum(axis=0)
+    thr = min(max(int(np.ceil(h * 0.015)), 1), 4)
+    active = np.where(col > thr)[0]
+    if active.size == 0:
+        return [(0, w)]
+    side = min(max(int(round(h * 0.12)), 4), 18)
+    x0, x1 = max(0, int(active.min()) - side), min(w - 1, int(active.max()) + side)
+    dens = col[x0: x1 + 1]
+    tw = x1 + 1 - x0
+    runs, inb, s = [], False, 0
+    for x, b in enumerate(dens <= thr):
+        if b and not inb:
+            s, inb = x, True
+        elif not b and inb:
+            runs.append((s, x))
+            inb = False
+    if inb:
+        runs.append((s, tw))
+    max_w = min(max(int(round(h * 4.2)), 120), 420)
+    min_w = min(max(int(round(h * 0.9)), 32), 120)
+    min_gap = min(max(int(round(h * 0.08)), 3), 14)
+    whole = [(x0, x1 + 1)]
+    if tw <= max_w or not runs:
+        return whole
+    cands = [(a + b) // 2 for a, b in runs if b - a >= min_gap and min_w < (a + b) // 2 < tw - min_w]
+    if not cands:
+        return whole
+    segs, cur = [], 0
+    while tw - cur > max_w:
+        ideal = cur + max_w
+        before = [x for x in cands if cur + min_w < x <= ideal]
+        after = [x for x in cands if x > cur + min_w]
+        split = before[-1] if before else after[0] if after else min(max(ideal, cur + min_w), tw)
+        segs.append((x0 + cur, x0 + split))
+        cur = min(max(split, cur + 1), tw)
+    if cur < tw:
+        segs.append((x0 + cur, x0 + tw))
+    return segs if len(segs) > 1 else whole
+
+
+def segmentation_mask(gray: np.ndarray) -> np.ndarray:
+    """Ink mask for finding lines only (reading uses the image itself). Photos of screens carry
+    moire: thin wavy lines over the whole page, so no row looks empty and all lines merge. When the
+    letters are clearly thicker than those waves, an opening removes the waves and keeps the text."""
+    mask = _ink_mask(gray).astype(np.uint8)
+    dist = cv2.distanceTransform(mask, cv2.DIST_L2, 3)
+    if not (dist > 0).any():
+        return mask.astype(bool)
+    stroke = 2 * float(np.median(dist[dist > 0]))
+    if stroke >= 3.5:
+        k = max(3, int(round(stroke * 0.6)) | 1)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    return mask.astype(bool)
+
+
+def split_at_gaps(gray: np.ndarray, spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Cut a span at rows that are nearly empty compared with its text rows (a blank row in a
+    photo still has some noise). Bands with little ink (the marks above or below one line) are
+    joined to the nearest line instead of becoming lines of their own."""
+    mask = segmentation_mask(gray)
+    out = []
+    for a, b in spans:
+        row = mask[a:b].sum(axis=1).astype(np.float32)
+        if (row > 0).sum() < 4:
+            out.append((a, b))
+            continue
+        text = row > 0.06 * np.percentile(row[row > 0], 90)
+        runs, y = [], 0
+        while y < len(text):
+            if text[y]:
+                e = y
+                while e < len(text) and text[e]:
+                    e += 1
+                runs.append([y, e])
+                y = e
+            else:
+                y += 1
+        # a gap between lines is wide compared with the lines; the gap between a letter and its
+        # pasangan or marks is narrow
+        merged = [runs[0]]
+        for run in runs[1:]:
+            gap, tall = run[0] - merged[-1][1], min(run[1] - run[0], merged[-1][1] - merged[-1][0])
+            if gap < max(3, 0.35 * tall):
+                merged[-1][1] = run[1]
+            else:
+                merged.append(run)
+        mass = [float(row[x:y].sum()) for x, y in merged]
+
+        while len(merged) > 1 and min(mass) < 0.25 * max(mass):
+            k = int(np.argmin(mass))
+            n = k - 1 if k == len(merged) - 1 or (k > 0 and merged[k][0] - merged[k - 1][1] <= merged[k + 1][0] - merged[k][1]) else k + 1
+            lo, hi = min(k, n), max(k, n)
+            merged[lo] = [merged[lo][0], merged[hi][1]]
+            mass[lo] += mass[hi]
+            del merged[hi], mass[hi]
+        if len(merged) == 1:
+            out.append((a, b))
+            continue
+        for x, y in merged:
+            pad = max(4, int(0.15 * (y - x)))
+            out.append((max(a, a + x - pad), min(b, a + y + pad)))
+    return out
+
+
+def split_stacked_lines(gray: np.ndarray, spans: list[tuple[int, int]], ac_min: float = 0.3) -> list[tuple[int, int]]:
+    """Tightly set text (marks of one line touching the next) leaves no empty row between lines,
+    so one span holds several lines and the model, which reads one line, returns nonsense.
+    The line pitch is the first strong repeat of the row profile, searched from just above the
+    height of a letter body (the old 18%-of-span lower bound missed pitches of blocks of more
+    than ~5 lines). Line centres are the profile peaks that are the densest within +-0.6 pitch,
+    so a short last line counts as a line, while a band of marks next to a line does not.
+    Synthetic tight paragraphs (eval/seg_bench.py, 120 pages): Jawa 95 -> 110, Sunda 74 -> 100."""
+    mask = segmentation_mask(gray)
+    out = []
+    for a, b in spans:
+        h = b - a
+        m = mask[a:b]
+        row = m.sum(axis=1).astype(np.float32)
+        body = body_height(m)
+        if h < 24 or row.sum() == 0 or body < 3 or h < 1.8 * body:
+            out.append((a, b))
+            continue
+        d = row - row.mean()
+        ac = np.correlate(d, d, "full")[h - 1:]
+        lo, hi = max(2, int(1.15 * body)), int(0.8 * h)
+        peaks = [k for k in range(lo, hi) if ac[k] >= ac[k - 1] and ac[k] > ac[k + 1] and ac[k] > ac_min * ac[0]]
+        if not peaks:
+            out.append((a, b))
+            continue
+        top = max(ac[k] for k in peaks)
+        pitch = min(k for k in peaks if ac[k] >= 0.75 * top)  # the first strong repeat, not a multiple of it
+        sm = cv2.GaussianBlur(row.reshape(-1, 1), (1, 0), max(1.0, 0.12 * pitch)).ravel()
+        win = max(3, int(0.6 * pitch)) * 2 + 1
+        local = cv2.dilate(sm.reshape(-1, 1), np.ones((win, 1), np.uint8)).ravel()
+        cand = [y for y in range(1, h - 1) if sm[y] >= sm[y - 1] and sm[y] > sm[y + 1]
+                and sm[y] >= 0.999 * local[y] and sm[y] > 0.12 * sm.max()]
+        keep: list[int] = []
+        for y in sorted(cand, key=lambda y: -sm[y]):
+            if all(abs(y - k) >= 0.6 * pitch for k in keep):
+                keep.append(y)
+        keep.sort()
+        if len(keep) < 2:
+            out.append((a, b))
+            continue
+        cuts = [p + int(np.argmin(sm[p:q])) for p, q in zip(keep, keep[1:])]
+        edges = [0] + cuts + [h]
+        parts = [(a + x, a + y) for x, y in zip(edges, edges[1:])]
+        mass = [float(row[x - a:y - a].sum()) for x, y in parts]
+        core = [float(sm[x - a:y - a].max()) for x, y in parts]
+        valley = [float(sm[c]) for c in cuts]
+        # lines of a paragraph are much wider than their pitch; one big letter (an alphabet
+        # chart) has repeating bars, but no wide line
+        cols = np.where(m.any(axis=0))[0]
+        wide = cols.size > 0 and (cols[-1] - cols[0] + 1) >= 2.5 * pitch
+        spacing = np.diff(keep)
+        # lines repeat at an even pitch, each has a dense band, and the valleys between are real
+        if min(mass) < 0.06 * max(mass) or min(core) < 0.15 * max(core) or not wide \
+                or spacing.max() > 1.6 * np.median(spacing) or spacing.min() < 0.6 * np.median(spacing) \
+                or max(v / min(core[i], core[i + 1]) for i, v in enumerate(valley)) > 0.85:
+            out.append((a, b))
+            continue
+        out += parts
+    return out
+
+
+def body_height(mask: np.ndarray) -> float:
+    """Typical height of a letter body: median height of the bigger half of the ink components."""
+    n, _, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
+    if n < 2:
+        return 0.0
+    hs, areas = st[1:, cv2.CC_STAT_HEIGHT].astype(float), st[1:, cv2.CC_STAT_AREA].astype(float)
+    big = hs[areas >= np.percentile(areas, 50)]
+    return float(np.median(big)) if big.size else 0.0
+
+
+def letter_count(mask: np.ndarray, body: float, k: float = 0.5) -> int:
+    """Shapes in this band about as tall as a letter body (marks and dust are smaller, a rule is
+    one long thin shape)."""
+    if body < 3:
+        return 0
+    n, _, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
+    return sum(1 for x, y, cw, ch, area in st[1:] if ch >= k * body and cw >= 0.25 * body and cw <= 4 * max(ch, body))
+
+
+def drop_thin_strips(gray: np.ndarray, spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Rules, bezels and dust rows are segmented as lines a few pixels high and read as junk
+    text. A strip under 40% of the typical (75th percentile) line height is kept only when it
+    holds at least two letter-sized shapes (a short line of letters without marks above or
+    below it); a rule is one long shape, dust is tiny."""
+    if len(spans) < 2:
+        return spans
+    heights = [b - a for a, b in spans]
+    limit = 0.4 * float(np.percentile(heights, 75))
+    mask = segmentation_mask(gray)
+    body = body_height(mask)
+    out = []
+    for (a, b), hh in zip(spans, heights):
+        if hh >= limit:
+            out.append((a, b))
+            continue
+        if letter_count(mask[a:b], body) >= 2:
+            out.append((a, b))
+    return out
+
+
+def split_long_line(line: np.ndarray, max_aspect: float | None = None) -> list[tuple[int, int]]:
+    """The model reads a whole line better than pieces of it (NusaAksara exact match 8 -> 12%
+    Jawa, 37 -> 43% Sunda). Only lines so long that squeezing them into 512 px makes letters
+    unreadable are cut, into equal parts, each cut placed in the best nearby gap."""
+    max_aspect = max_aspect or MAX_LINE_ASPECT
+    h, w = line.shape
+    otsu = otsu_threshold(line)
+    mask = line <= otsu if bright_background(line) else line > otsu
+    cols, rows = np.where(mask.any(axis=0))[0], np.where(mask.any(axis=1))[0]
+    if cols.size == 0:
+        return [(0, w)]
+    x0, x1, ink_h = int(cols[0]), int(cols[-1]) + 1, int(rows[-1] - rows[0]) + 1
+    n = int(np.ceil((x1 - x0) / (max_aspect * ink_h)))
+    if n < 2 or ink_h < 0.4 * h:  # a thin strip is a leftover rule or bezel, not a long line
+        return [(0, w)]
+    n = min(n, 16)  # (a cap, not a reason to read a 64x line in one squeezed piece as before)
+    dens, part = mask.sum(axis=0), (x1 - x0) / n
+    cuts = []
+    for i in range(1, n):
+        target, reach = x0 + part * i, part * 0.3
+        a, b = int(target - reach), int(target + reach)
+        empty = dens[a:b] <= max(1, 0.015 * ink_h)
+        best, j = (-1e9, int(target)), 0
+        while j < len(empty):
+            if empty[j]:
+                e = j
+                while e < len(empty) and empty[e]:
+                    e += 1
+                mid = a + (j + e) // 2
+                best = max(best, ((e - j) - abs(mid - target) / reach * 0.3 * ink_h, mid))
+                j = e
+            else:
+                j += 1
+        cuts.append(best[1])
+    edges = [0] + cuts + [w]
+    return list(zip(edges, edges[1:]))
+
+
+def ink_extent(img: np.ndarray) -> tuple[int, int] | None:
+    """Leftmost/rightmost ink column, for measuring word gaps between chunks."""
+    otsu = otsu_threshold(img)
+    mask = img <= otsu if background_is_bright(img) else img > otsu
+    cols = np.where(mask.sum(axis=0) > 0)[0]
+    return (int(cols.min()), int(cols.max())) if cols.size else None
+
+
+# ------------------------------------------------------------------ recognition
+def canvas_to_crop(ocr: OCR, crop: np.ndarray):
+    """x on the 512 px model input -> x in the crop. Same arithmetic as OCR.preprocess."""
+    if crop.mean() > 127:
+        _, binary = cv2.threshold(crop, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    else:
+        _, binary = cv2.threshold(crop, 15, 255, cv2.THRESH_BINARY)
+    pts = np.argwhere(binary > 15)
+    if pts.size == 0:
+        return None
+    (y0, x0), (y1, x1) = pts.min(axis=0), pts.max(axis=0)
+    left, right = max(0, x0 - 4), min(binary.shape[1], x1 + 5)
+    top, bottom = max(0, y0 - 4), min(binary.shape[0], y1 + 5)
+    cw, ch = right - left, bottom - top
+    scale = min((ocr.h - 12) / ch, (ocr.w - 20) / cw)
+    nw = max(1, int(cw * scale))
+    off = (ocr.w - nw) // 2
+    return lambda cx: left + (cx - off) * cw / nw
+
+
+# letters that start a new place on the line (everything else is a mark on the letter before)
+def _is_base(ch: str) -> bool:
+    c = ord(ch) if ch else 0
+    return (0xA984 <= c <= 0xA9B2 or 0xA9C1 <= c <= 0xA9DF or 0x1B83 <= c <= 0x1BA0 or 0x1BAE <= c <= 0x1BAF
+            or 0x1BB0 <= c <= 0x1BBF or c < 0x1000)
+
+
+def _has_vowel(group: list) -> bool:
+    for lab, _ in reversed(group):
+        if lab in JAWA_BASE:
+            return False
+        if lab in JAWA_HAS_VOWEL:
+            return True
+    return True
+
+
+def text_cells(ocr: OCR, labels: list[str], xs: list[float]) -> list[tuple[str, float]] | None:
+    """Group the line's labels into letters with their marks (taling waits for its letter, a
+    pasangan joins the letter before) and give each group the x where the model read it.
+    None when the groups do not spell exactly the line text."""
+    groups, pending = [], []
+    for lab, x in zip(labels, xs):
+        ch = ocr.label_to_char.get(lab, "")
+        if lab in ("taling", "dirga_mure") and (not groups or _has_vowel(groups[-1])):
+            pending.append((lab, x))  # drawn before the next letter (normalize_jawa_label_order)
+        elif _is_base(ch) and not (groups and groups[-1][-1][0] == "pangkon") or not groups:
+            groups.append(pending + [(lab, x)])
+            pending = []
+        else:
+            groups[-1].append((lab, x))
+    if pending:
+        groups.append(pending)
+    cells = [(ocr.to_unicode([l for l, _ in g]), float(np.mean([x for _, x in g]))) for g in groups]
+    return cells if "".join(t for t, _ in cells) == ocr.to_unicode(labels) else None
+
+
+def _run_center(ids: np.ndarray, t: int) -> float:
+    """Middle of the run of frames from t that keep the label of frame t."""
+    e = t
+    while e + 1 < len(ids) and ids[e + 1] == ids[t]:
+        e += 1
+    return (t + e + 1) / 2
+
+
+def read_labels(ocr: OCR, probs: np.ndarray, ortho: bool | None = None) -> tuple[list[tuple[int, int]], bool]:
+    """(label index, first step) of the reading; greedy unless that spells something that cannot be
+    written, then the most probable valid reading (decode.constrained_beam). Second value: whether
+    the constrained search changed the reading."""
+    path = decode.greedy(probs, ocr.blank, len(ocr.labels))
+    if ortho is None:
+        ortho = ORTHO_DECODE
+    if not ortho or ocr.writable([ocr.labels[i] for i, _ in path]):
+        return path, False
+    fixed = decode.constrained_beam(
+        probs, ocr.blank, lambda pre: all(k < len(ocr.labels) for k in pre)
+        and ocr.writable([ocr.labels[k] for k in pre], prefix=True))
+    if fixed is None or not ocr.writable([ocr.labels[i] for i, _ in fixed]):
+        return path, False
+    return fixed, True
+
+
+def recognize(ocr: OCR, crop: np.ndarray, want_debug: bool) -> dict:
+    x = ocr.preprocess(crop)
+    with _lock:
+        ocr.it.set_tensor(ocr.inp["index"], x.reshape(1, ocr.h, ocr.w, 1).astype(np.float32) / 255.0)
+        ocr.it.invoke()
+        probs = ocr.it.get_tensor(ocr.out["index"])[0].copy()
+    path, changed = read_labels(ocr, probs)
+    ids = probs.argmax(axis=1)
+    labels = [ocr.labels[i] for i, _ in path]
+    confs = [float(probs[t, i]) for i, t in path]
+    alts = []
+    for _, t in path:
+        top = np.argsort(probs[t])[::-1][:3]
+        alts.append([{"ch": ocr.label_to_char.get(ocr.labels[i], "∅") if i < len(ocr.labels) else "∅",
+                      "label": ocr.labels[i] if i < len(ocr.labels) else "blank",
+                      "p": round(float(probs[t, i]), 3)} for i in top])
+    # where each label sits on the model input (middle of its run of frames), to place text on the picture
+    steps = [_run_center(ids, t) * ocr.w / len(ids) for _, t in path]
+    feat = script_filter.features(ocr.script, x, probs, ocr.blank, labels)
+    out = {
+        "_feat": feat,
+        "steps": steps,
+        "orthography_fixed": changed,
+        "labels": labels,
+        "conf": round(float(np.mean(confs)), 3) if confs else 0.0,
+        "min_conf": round(float(np.min(confs)), 3) if confs else 0.0,
+        "low": [{"pos": i, "label": l, "ch": ocr.label_to_char.get(l, l), "p": round(c, 3), "alts": a}
+                for i, (l, c, a) in enumerate(zip(labels, confs, alts)) if c < LOW_CONF],
+    }
+    if want_debug:
+        ok, png = cv2.imencode(".png", x)
+        out["input_png"] = "data:image/png;base64," + base64.b64encode(png.tobytes()).decode()
+    return out
+
+
+# ------------------------------------------------------------------ whole-image cleanup (before segmentation)
+def bright_background(gray: np.ndarray) -> bool:
+    """Ink is the minority class. Falls back to the border test only when the two Otsu
+    classes are about even. (The border-only test of the app fails when a crop keeps a
+    dark screen edge or shadow along its border.)"""
+    frac_bright = float((gray > otsu_threshold(gray)).mean())
+    if frac_bright >= 0.6:
+        return True
+    if frac_bright <= 0.4:
+        return False
+    return background_is_bright(gray)
+
+
+def clear_frame(gray: np.ndarray) -> np.ndarray:
+    """Remove ink that is clearly not text: bars running along a whole side of the image
+    (monitor bezel, page edge, screenshot frame). Without this
+    the bars are read as extra characters at the start/end of a line, and a bar spanning all
+    rows merges every line of a paragraph into one. Tuned on NusaAksara (tight crops whose
+    glyphs often touch the top+bottom edge): neutral there (75.22 -> 75.21% Jawa)."""
+    otsu = otsu_threshold(gray)
+    bright = bright_background(gray)
+    mask = (gray <= otsu) if bright else (gray > otsu)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
+    h, w = gray.shape
+    touching = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    drop = []
+    for i in touching:
+        x, y, bw, bh, area = (int(v) for v in st[i])
+        left_or_right = x == 0 or x + bw == w
+        top_or_bottom = y == 0 or y + bh == h
+        vbar = left_or_right and y == 0 and y + bh == h and bw <= 0.12 * w and bw <= 0.35 * bh
+        hbar = top_or_bottom and x == 0 and x + bw == w and bh <= 0.25 * h
+        # (no "big dark blob" rule: on shaded photos the shadow merges with the text and the
+        #  rule erased both; uneven lighting is handled by flatten_light instead)
+        if vbar or hbar:
+            drop.append(i)
+    if not drop:
+        return gray
+    out = gray.copy()
+    out[np.isin(lab, drop)] = 255 if bright else 0
+    return out
+
+
+def focus_content(gray: np.ndarray) -> tuple[np.ndarray, int, int]:
+    """Photo of a screen / paper on a dark table: the image border is dark but the text sits
+    on one big bright panel. Without this, polarity is guessed from the dark border (text
+    read inverted) and UI text around the panel is read too. Crops to that panel; returns
+    (crop, x offset, y offset). Light-text-on-dark images are left alone: there the bright
+    components are the thin letters, never one panel covering a fifth of the image."""
+    h, w = gray.shape
+    if background_is_bright(gray):
+        return gray, 0, 0
+    f = 800 / max(h, w) if max(h, w) > 800 else 1.0
+    small = cv2.resize(gray, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) if f < 1 else gray
+    otsu = otsu_threshold(small)
+    bright = (small > otsu).astype(np.uint8)
+    # opening first erases thin bright strokes (UI text, timestamps) so they cannot bridge
+    # into the panel; closing then fills the holes the dark text leaves in the panel
+    k = max(5, int(min(small.shape) * 0.03) | 1)
+    se = cv2.getStructuringElement(cv2.MORPH_RECT, (k, k))
+    bright = cv2.morphologyEx(cv2.morphologyEx(bright, cv2.MORPH_OPEN, se), cv2.MORPH_CLOSE, se)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(bright, 8)
+    if n < 2:
+        return gray, 0, 0
+    i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    x, y, bw, bh, area = (int(v) for v in st[i])
+    if area < 0.2 * small.size or bw * bh > 0.97 * small.size:
+        return gray, 0, 0
+    panel = small[y:y + bh, x:x + bw]
+    dark_frac = float((panel <= otsu).mean())
+    if not 0.003 <= dark_frac <= 0.45:  # a panel must hold some dark ink, not be mostly dark
+        return gray, 0, 0
+    inset_x, inset_y = int(bw * 0.01) + 1, int(bh * 0.01) + 1
+    x0, y0 = int((x + inset_x) / f), int((y + inset_y) / f)
+    x1, y1 = int((x + bw - inset_x) / f), int((y + bh - inset_y) / f)
+    return gray[y0:y1, x0:x1], x0, y0
+
+
+def _ink_mask(gray: np.ndarray) -> np.ndarray:
+    otsu = otsu_threshold(gray)
+    return gray <= otsu if bright_background(gray) else gray > otsu
+
+
+def _dot_density(gray: np.ndarray) -> float:
+    """isolated ink dots of at most 6 px, per 1000 px"""
+    _, _, st, _ = cv2.connectedComponentsWithStats(_ink_mask(gray).astype(np.uint8), connectivity=8)
+    return float((st[1:, cv2.CC_STAT_AREA] <= 6).sum()) / gray.size * 1000
+
+
+def remove_dots(gray: np.ndarray, limit: float | None = None) -> np.ndarray:
+    """Old prints and photocopies have a dotted (halftone) background; Otsu keeps the dots as
+    ink and the model saw text on a grey carpet. Blur just enough for the dots to melt into
+    the paper. Images without such a background are returned untouched.
+    NusaAksara lines with dots: 71 -> 84% Jawa, 78 -> 86% Sunda."""
+    limit = limit or DOT_LIMIT
+    if _dot_density(gray) < limit:
+        return gray
+    out = gray
+    for sigma in (1.0, 1.5, 2.0, 2.6):
+        out = cv2.GaussianBlur(gray, (0, 0), sigma)
+        if _dot_density(out) < 0.45:
+            break
+    return out
+
+
+def remove_specks(line: np.ndarray, k: float = 0.0025) -> np.ndarray:
+    """Erase ink blobs far smaller than any mark of a line of this height (dust). They are read
+    as extra marks, and dust far from the text shrinks it when the ink box is fitted."""
+    h = line.shape[0]
+    _, lab, st, _ = cv2.connectedComponentsWithStats(_ink_mask(line).astype(np.uint8), connectivity=8)
+    area = st[:, cv2.CC_STAT_AREA].copy()
+    area[0] = 1 << 30
+    if not (area[1:] > 0.01 * h * h).any():
+        return line
+    out = line.copy()
+    out[(area < max(3, k * h * h))[lab]] = 255 if bright_background(line) else 0
+    return out
+
+
+def flatten_light(gray: np.ndarray) -> np.ndarray:
+    """Divide out uneven lighting (phone photos: shadows, gradients) so one global Otsu
+    threshold works across the whole image. Background is estimated with a large
+    closing (dark text on light) / opening (light text on dark) and blur."""
+    h, w = gray.shape
+    k = max(15, (min(h, w) // 8) | 1)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    bright = bright_background(gray)
+    g = gray if bright else 255 - gray
+    bg = cv2.GaussianBlur(cv2.morphologyEx(g, cv2.MORPH_CLOSE, kernel), (0, 0), k / 4)
+    flat = np.clip(g.astype(np.float32) / np.maximum(bg.astype(np.float32), 1) * 255, 0, 255).astype(np.uint8)
+    return flat if bright else 255 - flat
+
+
+def prepare(gray: np.ndarray, prep: tuple[str, ...]) -> tuple[np.ndarray, int, int, bool]:
+    """Whole-image cleanup. Returns (image, x offset, y offset of the kept part, dotted background)."""
+    fx = fy = 0
+    if "focus" in prep:
+        gray, fx, fy = focus_content(gray)
+    # order matters: flattening first breaks a dark bar into pieces the frame rule misses
+    if "frame" in prep:
+        gray = clear_frame(gray)
+    dotted = "dots" in prep and _dot_density(gray) >= DOT_LIMIT
+    if dotted:
+        gray = remove_dots(gray)
+    if "light" in prep:
+        gray = flatten_light(gray)
+    return gray, fx, fy, dotted
+
+
+def find_lines(gray: np.ndarray, mode: str) -> list[tuple[int, int]]:
+    """Row spans of the text lines."""
+    if mode != "auto":
+        return lines_with_boxes(gray)
+    spans_y = lines_with_boxes(gray, min_lh=5)
+    return drop_thin_strips(gray, split_stacked_lines(gray, split_at_gaps(gray, spans_y)))
+
+
+def seam_has_space(ocr: OCR, line: np.ndarray, left: int, right: int) -> bool:
+    """Is there a word space between two chunks of a line (Sunda)? Cuts are placed in the widest
+    gaps, i.e. mostly word spaces, and once cut the model cannot see the space. Read the line
+    again around the cut (3 line heights each side) and look for a space the model places
+    between the two chunks' ink. eval/space_bench.py (80 long lines, 44 with letters right):
+    exact with spaces 3 -> 43.
+    Falls back to the gap width when that read gives no positions."""
+    h, w = line.shape
+    a, b = max(0, left - 3 * h), min(w, right + 3 * h)
+    win = line[:, a:b]
+    r = recognize(ocr, win, False)
+    to_crop = canvas_to_crop(ocr, win)
+    if r["steps"] is None or to_crop is None:
+        return right - left - 1 >= SUNDA_SPACE_GAP * h  # blank columns between the inks
+    margin = 0.15 * h
+    return any(lab == "space" and left - margin <= a + to_crop(x) <= right + margin
+               for lab, x in zip(r["labels"], r["steps"]))
+
+
+def run_pipeline(gray: np.ndarray, script: str, set_key: str, mode: str, debug: bool,
+                 prep: tuple[str, ...] = (), only_aksara: bool = True) -> dict:
+    gray, fx, fy, dotted = prepare(gray, prep)
+    ocr = get_model(set_key, script)
+    lines_out, all_lines_text = [], []
+    spans_y = find_lines(gray, mode)
+    for (y0, y1) in spans_y:
+        line = gray[y0:y1, :]
+        if dotted:  # what is left of a dotted background; on clean images this would eat real marks
+            line = remove_specks(line)
+        spans = chunks_with_boxes(line) if mode == "app" else \
+            split_long_line(line) if mode == "auto" else [(0, line.shape[1])]
+        chunk_out, labels_line, prev_right, xs_line = [], [], None, []
+        for (cx0, cx1) in spans:
+            crop = line[:, cx0:cx1]
+            r = recognize(ocr, crop, debug)
+            ext = ink_extent(crop)
+            if script == "sunda" and prev_right is not None and ext is not None and labels_line \
+                    and labels_line[-1] != "space" and (not r["labels"] or r["labels"][0] != "space"):
+                nxt = cx0 + ext[0]
+                if seam_has_space(ocr, line, prev_right, nxt):
+                    labels_line.append("space")
+                    xs_line.append((prev_right + nxt) / 2)
+            if ext is not None:
+                prev_right = cx0 + ext[1]
+            labels_line.extend(r["labels"])
+            steps, to_crop = r.pop("steps"), canvas_to_crop(ocr, crop)
+            if steps is not None and to_crop is not None:
+                xs_line.extend(cx0 + to_crop(x) for x in steps)
+            else:
+                xs_line.extend([float("nan")] * len(r["labels"]))
+            r["box"] = [cx0, y0, cx1 - cx0, y1 - y0]
+            mask = _ink_mask(crop) if r["labels"] else None
+            if mask is not None and mask.any():  # tight box around the ink, for the text layer of the page
+                rows, cols = np.where(mask.any(axis=1))[0], np.where(mask.any(axis=0))[0]
+                r["ink"] = [cx0 + int(cols[0]), y0 + int(rows[0]), int(cols[-1] - cols[0]) + 1, int(rows[-1] - rows[0]) + 1]
+            r["text"] = ocr.to_unicode(r["labels"])
+            chunk_out.append(r)
+        text = ocr.to_unicode(labels_line).strip()
+        all_lines_text.append(text)
+        confs = [c["conf"] for c in chunk_out if c["labels"]]
+        feats = [(c.pop("_feat"), len(c["labels"])) for c in chunk_out]
+        feats = [(f, n) for f, n in feats if f is not None]
+        p_aksara = script_filter.aksara_probability(script, [f for f, _ in feats], [n for _, n in feats],
+                                                    ocr.model_dir)
+        out_line = {"box": [0, y0, gray.shape[1], y1 - y0], "text": text, "_p": p_aksara, "_n": len(labels_line),
+                    "aksara": None if p_aksara is None else round(p_aksara, 3),
+                    "conf": round(float(np.mean(confs)), 3) if confs else 0.0, "chunks": chunk_out}
+        inks = [c["ink"] for c in chunk_out if "ink" in c]
+        cells = text_cells(ocr, labels_line, xs_line) if inks and not np.isnan(xs_line).any() else None
+        if cells:
+            # each letter owns the stretch of the line halfway to its neighbours
+            ix0, ix1 = min(b[0] for b in inks), max(b[0] + b[2] for b in inks)
+            iy0, iy1 = min(b[1] for b in inks), max(b[1] + b[3] for b in inks)
+            while cells and not cells[0][0].strip():
+                cells.pop(0)
+            while cells and not cells[-1][0].strip():
+                cells.pop()
+            mids = [min(max(x, ix0), ix1) for _, x in cells]
+            for k in range(1, len(mids)):
+                mids[k] = max(mids[k], mids[k - 1])
+            edges = [ix0] + [(a + b) / 2 for a, b in zip(mids, mids[1:])] + [ix1]
+            out_line["cells"] = [{"t": t, "box": [edges[k], iy0, max(1.0, edges[k + 1] - edges[k]), iy1 - iy0]}
+                                 for k, (t, _) in enumerate(cells)]
+        lines_out.append(out_line)
+    if only_aksara:
+        # Latin and other non-aksara text on the page (menus, dates, captions): see script_filter.py
+        thr = script_filter.threshold(script, ocr.model_dir)
+        keep = [l["_p"] is None or l["_p"] >= thr or not l["text"] for l in lines_out]
+        # a crop of one short reading (a single letter, a word from an alphabet chart) is what the
+        # user pointed at: rare letters read with low confidence look "not aksara" to the filter
+        # (Sunda single letters: correct 81 -> 74 of 102 with the filter, Codex review B7)
+        if not any(keep) and len([l for l in lines_out if l["text"]]) == 1:
+            keep = [bool(l["text"]) and l["_n"] <= 3 for l in lines_out]
+        lines_out = [l for l, k in zip(lines_out, keep) if k]
+        all_lines_text = [t for t, k in zip(all_lines_text, keep) if k]
+    if mode == "auto" and any(l["conf"] >= 0.75 for l in lines_out):
+        # noise next to a clearly read line (moire strips above/below text on screen photos)
+        keep = [l["conf"] >= JUNK_CONF for l in lines_out]
+        lines_out = [l for l, k in zip(lines_out, keep) if k]
+        all_lines_text = [t for t, k in zip(all_lines_text, keep) if k]
+    for line in lines_out:
+        line.pop("_p", None)
+        line.pop("_n", None)
+        for b in [line["box"]] + [c["box"] for c in line["chunks"]] + [c["ink"] for c in line["chunks"] if "ink" in c] \
+                + [c["box"] for c in line.get("cells", [])]:
+            b[0] += fx
+            b[1] += fy
+    return {"script": script, "text": "\n".join(t for t in all_lines_text if t), "lines": lines_out,
+            "conf": round(float(np.mean([l["conf"] for l in lines_out if l["text"]] or [0])), 3)}
+
+
+def decode_image(data_url: str) -> np.ndarray:
+    raw = np.frombuffer(base64.b64decode(data_url.split(",", 1)[-1]), np.uint8)
+    img = cv2.imdecode(raw, cv2.IMREAD_UNCHANGED)
+    if img is None:
+        raise ValueError("gambar tidak bisa dibaca")
+    if img.ndim == 3 and img.shape[2] == 4:  # transparent PNG: flatten on white
+        a = img[:, :, 3:4].astype(np.float32) / 255.0
+        img = (img[:, :, :3] * a + 255 * (1 - a)).astype(np.uint8)
+        return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    # IMREAD_UNCHANGED ignores the EXIF orientation of phone photos, the browser applies it:
+    # decode again so the picture (and the crop the user drew on it) is upright
+    return cv2.imdecode(raw, cv2.IMREAD_GRAYSCALE)
+
+
+def ocr_image(gray: np.ndarray, script: str = "auto", set_key: str | None = None, mode: str = DEFAULT_MODE,
+              prep: tuple[str, ...] = DEFAULT_PREP, only_aksara: bool = True, debug: bool = False,
+              crop: dict | None = None) -> dict:
+    """OCR a grayscale image. crop = {x, y, w, h} in image pixels. script "auto" runs both models
+    and keeps the more confident reading. Boxes in the result are in image coordinates."""
+    from .models import available_sets_map, default_set
+
+    set_key = set_key or default_set()
+    ox = oy = 0
+    if crop:  # crop at full resolution before any downscale: a small paragraph in a 4000 px
+        ox, oy = max(0, int(crop["x"])), max(0, int(crop["y"]))  # photo keeps all its detail
+        gray = gray[oy: oy + max(1, int(crop["h"])), ox: ox + max(1, int(crop["w"]))]
+    scale = 1.0
+    if max(gray.shape) > MAX_SIDE:
+        scale = MAX_SIDE / max(gray.shape)
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    scripts = available_sets_map().get(set_key, [])
+    if not scripts:
+        raise ValueError(f"model set {set_key!r} not found (see models/README.md)")
+    if script == "auto":
+        cands = [run_pipeline(gray, s, set_key, mode, debug, prep, only_aksara) for s in ("jawa", "sunda") if s in scripts]
+        res = max(cands, key=lambda r: r["conf"])
+        res["auto"] = {r["script"]: r["conf"] for r in cands}
+    else:
+        res = run_pipeline(gray, script, set_key, mode, debug, prep, only_aksara)
+    for line in res["lines"]:  # back to the coordinates of the image that came in
+        for b in [line["box"]] + [c["box"] for c in line["chunks"]] + [c["ink"] for c in line["chunks"] if "ink" in c] \
+                + [c["box"] for c in line.get("cells", [])]:
+            b[0], b[1] = b[0] / scale + ox, b[1] / scale + oy
+            b[2], b[3] = b[2] / scale, b[3] / scale
+    res["model_set"], res["mode"] = set_key, mode
+    return res
