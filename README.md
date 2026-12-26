@@ -1,0 +1,90 @@
+# Aksara OCR
+
+**Open-source OCR for Javanese (ꦲꦤꦕꦫꦏ) and Sundanese (ᮃᮊ᮪ᮞᮛ ᮞᮥᮔ᮪ᮓ) script.** Point it at a photo,
+a screenshot or a scan, get Unicode text you can copy, from a single word to a page.
+
+[Bahasa Indonesia](README.id.md) · [Model card](docs/MODEL_CARD.md) · [Training](docs/TRAINING.md) ·
+[Evaluation](docs/EVALUATION.md) · [Writing rules](docs/ORTHOGRAPHY.md) · [Contributing](CONTRIBUTING.md)
+
+| NusaAksara (real documents) | characters correct | lines exactly right |
+|---|---:|---:|
+| Javanese, 809 lines | **91.1%** | 24.6% |
+| Sundanese, 823 lines | **95.9%** | 57.8% |
+
+General-purpose models do far worse on these scripts: in the NusaAksara paper GPT-4o, Gemini 1.5
+Flash and PP-OCRv3 have character error rates above 100%.
+
+## Quick start
+
+```bash
+git clone https://github.com/ziii08/aksara-ocr.git && cd aksara-ocr
+pip install -e .                 # numpy, opencv-python-headless, ai-edge-litert
+python tools/fetch_models.py     # V2.5 models -> models/v2.5/ (checksums verified)
+
+python -m aksara_ocr photo.jpg               # prints the text; --script jawa|sunda, --json for boxes
+python lens/server.py                        # Aksara Lens web app on http://127.0.0.1:8765
+```
+
+From Python:
+
+```python
+import cv2
+from aksara_ocr.pipeline import ocr_image
+
+result = ocr_image(cv2.imread("photo.jpg", cv2.IMREAD_GRAYSCALE))   # script="auto"
+print(result["script"], result["text"])
+for line in result["lines"]:
+    print(line["box"], line["conf"], line["text"])
+```
+
+**Aksara Lens** works like Google Lens: the photo is dimmed, the text it read is highlighted, and
+you can select letters or whole lines and copy them. It runs on your machine; open it from your
+phone over a private network (`--tailscale`). Images are not stored unless you start it with `--log`.
+
+## How it works
+
+1. **Page cleanup**: crop to the bright panel of a screen photo, remove dark edges, halftone dots and
+   uneven light (`aksara_ocr/pipeline.py`).
+2. **Lines**: projection profiles, splitting at gaps and at the repeat period of dense paragraphs;
+   very long lines are cut, and Sundanese word spaces at a cut are read again.
+3. **Recognition**: a CRNN (CNN + BiLSTM, CTC) per script, 64×512 input, TFLite, ~5 MB.
+4. **Writing rules**: if the most likely reading is something no font can draw (a pangkon after a
+   vowel, two finals on a letter, ...), the decoder picks the most likely reading that can be
+   written ([docs/ORTHOGRAPHY.md](docs/ORTHOGRAPHY.md)).
+5. **Script and noise**: both models read the page, the more confident one wins; lines that look like
+   Latin text (menus, dates, captions) are dropped by a small classifier.
+
+The models are trained on rendered lines (NusaX and Wikisource text, 40 fonts, phone-photo,
+screen and old-print degradations) plus 19,000 scanned lines from public-domain Javanese books
+with Wikisource transcriptions.
+
+## Repository
+
+```
+aksara_ocr/   the library: vocab, writing rules, decoding, recognizer, page pipeline, CLI
+lens/         Aksara Lens web app (stdlib HTTP server + one HTML page)
+training/     dataset generator and CRNN training (TensorFlow)
+eval/         NusaAksara and synthetic stress evaluation
+tools/        fonts manifest, label lint, model download/conversion, Wikisource scan tools
+data/         text corpora, scan transcriptions, redistributable fonts (+ manifest of the rest)
+docs/         model card, training, evaluation, data, writing rules
+```
+
+## Contributing
+
+Bug reports, wrong readings (with images you may share), data and code are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md): Conventional Commits, signed-off commits (DCO), one concern per
+pull request, before/after numbers for anything that changes what the OCR reads. Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md); report security issues as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Code: [Apache-2.0](LICENSE). Data and fonts keep their own licenses ([NOTICE](NOTICE),
+[docs/DATA.md](docs/DATA.md)): text corpora CC BY-SA 4.0, scans public domain, fonts OFL / Apache /
+CC BY-SA. The NusaAksara test set (non-commercial) is used for evaluation only and not distributed.
+
+## Acknowledgements
+
+[NusaX](https://github.com/IndoNLP/nusax), the contributors of Javanese and Sundanese Wikisource,
+Wikimedia Commons, the authors of the fonts listed in [data/fonts/README.md](data/fonts/README.md),
+and [NusaAksara](https://huggingface.co/datasets/NusaAksara/NusaAksara) for an honest test set.
