@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Generated data, checkpoints, models, outputs (see docs/)
+data/dataset/
+checkpoints/
+outputs/
+models/*
+!models/README.md
+
+# NusaAksara: evaluation only, non-commercial license, never commit
+data/nusaaksara
+
+# Scanned line images: published as a release asset (data/jawa/real_lines/README.md)
+data/*/real_lines/images.tar
+
+# Fonts: only redistributable ones are committed (data/fonts/manifest.json)
+data/fonts/jawa/*
+data/fonts/sunda/*
+!data/fonts/jawa/ARDemakbeta-Regular.ttf
+!data/fonts/jawa/NotoSansJavanese-Bold.ttf
+!data/fonts/jawa/NotoSansJavanese-Regular.ttf
+!data/fonts/jawa/Sehulbari.ttf
+!data/fonts/jawa/TuladhaJejegOT-Regular.ttf
+!data/fonts/jawa/TuladhaJejeg_gr.ttf
+!data/fonts/sunda/AwiGombong.ttf
+!data/fonts/sunda/NotoSansSundanese-Bold.ttf
+!data/fonts/sunda/NotoSansSundanese-Regular.ttf
+!data/fonts/sunda/Sun Sarip.ttf
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Training logs
+nohup.out
+training.log
+*.bak
+tf_cache_*
