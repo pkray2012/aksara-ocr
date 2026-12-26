@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/) for the code and the model release number
+(`2.5` = V2.5 models). NusaAksara numbers are "chars correct / lines exact" through the full pipeline.
+
+## [Unreleased]
+
+## [2.5.0] - 2026-12-26
+
+First release as one repository (it replaces OCR-CRNN-AksaraJawa and OCR-CRNN-AksaraSunda).
+
+### Added
+- `aksara_ocr` package: recognizer, page pipeline (as in Lens), model-set discovery, command line
+  (`python -m aksara_ocr image.jpg`).
+- Writing rules for both scripts (`aksara_ocr/orthography.py`) and CTC decoding restricted to
+  writable text (`aksara_ocr/decode.py`): NusaAksara Jawa 91.02 → 91.07%, Sunda 95.84 → 95.85%,
+  every output writable.
+- `tools/lint_labels.py`; the generator skips training text that cannot be written (≈1% of the
+  Javanese Wikisource text, 0.8% of scan transcriptions, 7.5% of random Sundanese syllables).
+- `eval/lens_eval.py`: literal-copy metric, writability, bootstrap interval by source document.
+- Script filter weights per model set; filter trainer with k-fold thresholds.
+- Font manifest with SHA-256 and license of every training font; only redistributable fonts in git.
+- Contribution rules (Conventional Commits, DCO), CI, issue and pull request templates.
+
+### Changed
+- One training pipeline for both scripts (the two copies had drifted apart); the recurrent head
+  is chosen per script (`RNN_HEADS`).
+- `training/run_all.sh` takes the script as argument, writes only inside the repository and
+  rebuilds the dataset when generator, corpora, fonts or settings change.
+- Lens stores uploaded images only with `--log`.
+
+### Models
+- V2.5 (15 epochs on Colab from V2.4): NusaAksara Jawa 91.07% / 24.6%, Sunda 95.85% / 57.8%;
+  stress test Jawa 97.31%, Sunda 97.62%.
+
+## Earlier versions (separate repositories)
+
+| Version | Date | NusaAksara Jawa | NusaAksara Sunda | Main change |
+|---|---|---:|---:|---|
+| July 2026 | 2026-07 | 55.9% | 83.1% | first CRNN line models |
+| V2.1 | 2026-12-20 | 75.3% | 89.8% | inference polarity, printed (no-space) Jawa, Sunda punctuation |
+| V2.2 | 2026-12-21 | 78.3% | 90.5% | glyph variation, clutter |
+| V2.3 | 2026-12-21 | 86.6%\* | 93.5%\* | missing letters (pepet, ᮦ), font placement checks |
+| V2.4 | 2026-12-22 | 90.5% | 95.7% | scanned book lines, Wikisource text, CER-based checkpoints |
+
+\* with the V2.4 page pipeline.

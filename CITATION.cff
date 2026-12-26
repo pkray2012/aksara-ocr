@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software or its models, please cite it as below."
+title: "Aksara OCR: open-source OCR for Javanese and Sundanese script"
+type: software
+authors:
+  - name: "The Aksara OCR authors"
+repository-code: "https://github.com/ziii08/aksara-ocr"
+license: Apache-2.0
+version: 2.5.0
+date-released: 2026-12-26
+keywords:
+  - OCR
+  - Javanese script
+  - Sundanese script
+  - aksara
+  - CRNN
+  - CTC
