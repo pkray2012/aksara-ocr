@@ -1,0 +1,575 @@
+{
+  "about": "Training fonts. redistributable=true fonts are committed under data/fonts/<script>/ with their license in data/fonts/licenses/. The others are not ours to share: obtain them from their authors and check them with `python tools/fonts_manifest.py`. used_for_training=false fonts are rejected by the generator (tofu or missing glyphs).",
+  "fonts": [
+    {
+      "file": "jawa/AB_bakul.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "9e00af7f578eef236d128297bdbe62675917bd1011c8d80a4f85408510f7551b",
+      "copyright": "Bakul (c) 2021 Aditya Bayu Perdana (jimeildotkomm@gmail.com), Arif Budiarto (arifbudi.arto@yahoo.com) ---------------------------------------------------------------------------------------------- <PERHATIAN> { Wulang } mengandung: 1) modifikasi glif dari { Noto Sans } oleh Google Inc. yang dirilis ",
+      "license_in_font": "Bakul (c) 2021 Aditya Bayu Perdana (jimeildotkomm@gmail.com), Arif Budiarto (arifbudi.arto@yahoo.com) ---------------------------------------------------------------------------------------------- This font is published under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 Internati"
+    },
+    {
+      "file": "jawa/AB_wulang.otf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "740242aed2df362bc3be351a5f47e8ae153add9676be195919b3634202d1f750",
+      "copyright": "Wulang (c) 2020 Aditya Bayu Perdana (jimeildotkomm@gmail.com), Arif Budiarto (arifbudi.arto@yahoo.com) ---------------------------------------------------------------------------------------------- <PERHATIAN> { Wulang } mengandung: 1) modifikasi glif dari { Noto Sans } oleh Google Inc. yang dirilis",
+      "license_in_font": "Wulang (c) 2020 Aditya Bayu Perdana (jimeildotkomm@gmail.com), Arif Budiarto (arifbudi.arto@yahoo.com) ---------------------------------------------------------------------------------------------- This font is published under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 Internat"
+    },
+    {
+      "file": "jawa/ARDemakbeta-Regular.ttf",
+      "redistributable": true,
+      "license": "Apache-2.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "496ea9b13f24fff64a7246c8fd82f7473df265b3c7cdc29ee4af6e02256add73",
+      "copyright": "AR Demak beta (c) 2021 Arif Budiarto (arif@budiarto.id) ---------------------------------------------------------------------------------------------- <PERHATIAN> { Bhinneka } mengandung: 1) modifikasi glif dari { Open Sans } oleh Google Inc. yang dirilis dengan Lisensi Apache, Versi 2.0 sebagai pen",
+      "license_in_font": "Copyright 2021 Arif Budiarto Licensed under the Apache License, Version 2.0 (the \"License\"); you may not use this file except in compliance with the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, "
+    },
+    {
+      "file": "jawa/Adipati_Genk.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "0f726ac326eb7af868294f2aa9eabc7f9de030a25f02e7228bb3ff4625e80628",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Basa_-_Jan.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "e2dfa358a4b51945f2c7e0be4839d82b01c5e6e0e7686584e8ae35e1b0d8990f",
+      "copyright": "",
+      "license_in_font": "CreativeCommon CC BY-NC-ND 4.0"
+    },
+    {
+      "file": "jawa/Basa_-_Jan_1.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "e2dfa358a4b51945f2c7e0be4839d82b01c5e6e0e7686584e8ae35e1b0d8990f",
+      "copyright": "",
+      "license_in_font": "CreativeCommon CC BY-NC-ND 4.0"
+    },
+    {
+      "file": "jawa/CARAKAN_JAWA.otf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "de400e07419f339977db4440fd1c6ee023bdfb969e75fee1e46604f415fc831f",
+      "copyright": "© 2019 Ki Demang Sokowaten. All Rights Reserved.",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/DHUWUNG.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "b99b878f14758942259b2c15532c2829dcbd8af7322f4fabd4f4e1aaac464260",
+      "copyright": "Typeface © (Aprinugroho). 2010-2024. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Demak-draft.ttf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "75fc81d97547f6fa978571129e0522e944e33bdb2af0f3351002c3fc74067655",
+      "copyright": "",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Djoharudin_beta.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "7bb12159dfc87992159c7dcb95fa40d076f049057515f63e0f5402b6c95795ea",
+      "copyright": "© 2018 Aditya Bayu Perdana <DISCLAIMER> { Joharudin } contains: 1) modified glyphs of { Noto Sans } by Google Inc. released under the Apache License, Version 2.0 https://fonts.google.com/specimen/Noto+Sans?selection.family=Noto+Sans 2) opentype attributes and coding derived from { Prada Sunawa } by ",
+      "license_in_font": "This font is published under the Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0) license. In which you are free to: Share — copy and redistribute the material in any medium or format. The licensor cannot revoke these freedoms as long as you follow the license terms. Under"
+    },
+    {
+      "file": "jawa/GEKA.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "68d2355039e496b22f0ac0030caa5b13139f07d618045622cbf98f147f127695",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Genk-Kobra_Elysanti_rev.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "2083e34149b61901fe24cbdba29756fbf65fed2652c14181b7c1cfaa5ee13d23",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Genk-Kobra_Java_rev.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "68c5924bd50a606adcb531fe7d4afd18e293d4512981d3bd94e34ee8a0aa77e0",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Genk-Kobra_Jawa_rev.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "848af1725a476da656fccff89f06da1db8b994da8d2072dbd7d7ee2acb855ce1",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Genk-Kobra_JeJe_Rev.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "85a28f2e8fac4c0eb2536ad5872c3a15ca5fdb374eb7986b3bd6ba3048fb4d06",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Genk-Kobra_ndomblong_Rev.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "51c9da8e4f7484562dded5e90dd35afc0846ddd1449b45fb2d2cc595280ebc5a",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Gumregah_New.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "c0bf3a99064895113c60ef07f2554002afedfcfab33a2f835a027bec84ccb5c8",
+      "copyright": "Typeface © (Aprinugroho). 2020. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Gumregah_New_FULL.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "e274b92e5b3a7edfd6e2ab7700168cd48a4d95e6ace16debb198c9c77a53ebf3",
+      "copyright": "Typeface © (Aprinugroho). 2020. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Hanacaraka_Normal.ttf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "f00383652db0aff8216b8665a1a0b67fd9a02e1c9ab828a0c0aa9cac03023653",
+      "copyright": "Versi Lisensi Resmi Hanacaraka © 2005 :: Licensed ::",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Istaka_beta.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "5b10db47793a996ab4e14ae8ca190f8697696b5b3236f35a3fe9c0a77e14b3e4",
+      "copyright": "© 2017 Aditya Bayu Perdana <DISCLAIMER> { Pustaka } contains: 1) modified glyphs of { Impact } © 2011 The Monotype Corporation 2) opentype attributes and coding derived from { Prada Sunawa } by Team Prada released under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (",
+      "license_in_font": "This font is published under the Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0) license. In which you are free to: Share — copy and redistribute the material in any medium or format. The licensor cannot revoke these freedoms as long as you follow the license terms. Under"
+    },
+    {
+      "file": "jawa/Istaka_beta_android.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "ec6e68a7c5f5d76094a178e1282859edf5e6e4c81d10b71a05d138128d20c80a",
+      "copyright": "© 2017 Aditya Bayu Perdana <DISCLAIMER> { Pustaka } contains: 1) modified glyphs of { Impact } © 2011 The Monotype Corporation 2) opentype attributes and coding derived from { Prada Sunawa } by Team Prada released under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (",
+      "license_in_font": "This font is published under the Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0) license. In which you are free to: Share — copy and redistribute the material in any medium or format. The licensor cannot revoke these freedoms as long as you follow the license terms. Under"
+    },
+    {
+      "file": "jawa/Java_Genk-Kobra_Rev.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "b00f99b124ce5a4c1f61945cfe8801b0e1cc4a10d40b51a137e4fadb5e2b07e1",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Nawatura_beta.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "21d0db8e6ec7bee674877bb742c93d1d6ec015efcec6179124f9a061f278d10f",
+      "copyright": "© 2017 Aditya Bayu Perdana <DISCLAIMER> { Nawatura } contains: 1) modified glyphs of { Chaparral } by Adobe Systems 2) opentype attributes and coding derived from { Prada Sunawa } by Team Prada released under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND",
+      "license_in_font": "This font is published under the Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0) license. In which you are free to: Share — copy and redistribute the material in any medium or format. The licensor cannot revoke these freedoms as long as you follow the license terms. Under"
+    },
+    {
+      "file": "jawa/Nawatura_beta_android2.ttf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "446eab5589a6f878442aa46b4f3bca2f02af14a2fac83b91930130ac6b31711d",
+      "copyright": "© 2018 Aditya Bayu Perdana <DISCLAIMER> The opentype attributes and coding of Pustaka is derived from { Prada Sunawa } by Team Prada with modifications by Aditya Bayu Perdana ---------------------------------------------------------------------------------------------- © 2016 Aditya Bayu Perdana <PE",
+      "license_in_font": "This font is published under the Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0) license. In which you are free to: Share — copy and redistribute the material in any medium or format. The licensor cannot revoke these freedoms as long as you follow the license terms. Under"
+    },
+    {
+      "file": "jawa/Nayaka_New_2022.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "da1f83bf29e65ae32e6f5484dd7aebe24a293bafbc3680f3e08f84e4122384bc",
+      "copyright": "Typeface © (Aprinugroho). 2020. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/New_Kramawirya1.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "5923ba083cf5e184da86c21f2a6cd8fa00bb520fff09c7495fd22bad5e49faa7",
+      "copyright": "Team Prada © (PRADA programer font aksara sunda - facebook ). <2015>. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/NotoSansJavanese-Bold.ttf",
+      "redistributable": true,
+      "license": "OFL-1.1",
+      "used_for_training": true,
+      "source": "https://github.com/notofonts/javanese",
+      "sha256": "5f22e4a45700f7ec3f1eb36d36fbc9669f7c2fe418fa32088857b9f7c214d764",
+      "copyright": "Copyright 2018 Google Inc. All Rights Reserved.",
+      "license_in_font": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This Font Software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing "
+    },
+    {
+      "file": "jawa/NotoSansJavanese-Regular.ttf",
+      "redistributable": true,
+      "license": "OFL-1.1",
+      "used_for_training": true,
+      "source": "https://github.com/notofonts/javanese",
+      "sha256": "0bcb88de05a855aec38471d6317e860fa2a40d1c3ca93f2736b7c34ad9288d90",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/javanese)",
+      "license_in_font": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL"
+    },
+    {
+      "file": "jawa/Satatagama.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "a3425dec8684b3f2ad92d92ee235ed54d659b1bba9c2b8236411ffd9e6bb5736",
+      "copyright": "Typeface © (Aprinugroho). 2018. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/Sehulbari.ttf",
+      "redistributable": true,
+      "license": "Apache-2.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "58aa270716086ee1f0e5dd572fc8e370e17cb598a927bfce1d2dcb56d1cd2f4f",
+      "copyright": "Sehulbari (c) 2021 Arif Budiarto (arif@budiarto.id) ---------------------------------------------------------------------------------------------- <PERHATIAN> { Sehulbari } mengandung: 1) modifikasi glif dari { Open Sans } oleh Google Inc. yang dirilis dengan Lisensi Apache, Versi 2.0 sebagai pengis",
+      "license_in_font": "Copyright 2021 Arif Budiarto Licensed under the Apache License, Version 2.0 (the \"License\"); you may not use this file except in compliance with the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, "
+    },
+    {
+      "file": "jawa/TuladhaJejegOT-Regular.ttf",
+      "redistributable": true,
+      "license": "OFL-1.1",
+      "used_for_training": true,
+      "source": "https://github.com/akufadhl/Tuladha-Jejeg",
+      "sha256": "a38fdb8bc88866f81bee1b3669902beda60a03504c1cc1f399fc6edc24f5c7a2",
+      "copyright": "Copyright 2011-2013 Tuladha Jejeg R.S. Wihananto, Copyright 2022 Fadhl Haqq (https://www.github.com/akufadhl/Tuladha-Jejeg-OT)",
+      "license_in_font": "This Font Software is licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL)."
+    },
+    {
+      "file": "jawa/TuladhaJejeg_gr.ttf",
+      "redistributable": true,
+      "license": "OFL-1.1",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "2a598e033edf962432a55dc5f2a9647387b0164716265b682e5395bab9e97219",
+      "copyright": "Copyright (c) 2011-2013 R.S. Wihananto.",
+      "license_in_font": "This Font Software is licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL)."
+    },
+    {
+      "file": "jawa/damarwulan-bw.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "ed76add98545ad37a5b26736feac5c283a6af05c07ea48a783be2a08d3303e21",
+      "copyright": "Team Prada © (PRADA programer font aksara sunda - facebook ). <2015>. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/gerbangpraja.ttf",
+      "redistributable": false,
+      "license": "freeware (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "81deb05ebdaee6877753f60afb725aa0701dc6a9e4fd0baf73a9a07c68be08c0",
+      "copyright": "Freeware JAVAHOLIC GENK KOBRA",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/jamawi-v1r0.ttf",
+      "redistributable": false,
+      "license": "non-commercial",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "e4ab8164a73812f6568852ef4ff6fa827dbc3093fe4659d65937ec79b581606a",
+      "copyright": "Jamawi © Arif Budiarto. <2019>. All Rights Reserved",
+      "license_in_font": "Non Comercial Use Only"
+    },
+    {
+      "file": "jawa/javabugida_0001.otf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "75e98b090eb08b0da39aa4e715b6de082392858067559d9da575c29db150cf22",
+      "copyright": "Javabugida © (red-eyed raven). 2018. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/nyk Ngayogyan New Italic.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "22f3a32c0457ebf089f1e334c707e93b4888ac41030dcbc9ec23c2a9e39de76a",
+      "copyright": "Typeface © (Aprinugroho). 2018. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/nyk_Ngayogyan_Jejeg.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "154e494af4ffd3efdd9f21c9513a5401e5cc16eca209d804a6dfae71d2d67777",
+      "copyright": "Typeface © (Aprinugroho). 2018-2020. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "jawa/nyk_Ngayogyan_New_Italic.ttf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "22f3a32c0457ebf089f1e334c707e93b4888ac41030dcbc9ec23c2a9e39de76a",
+      "copyright": "Typeface © (Aprinugroho). 2018. All Rights Reserved",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/AwiGombong.ttf",
+      "redistributable": true,
+      "license": "OFL-1.1",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "e655ce67830fe81d4f071b3de4d5dcdeff5fc5088ef27b09e84bacead79bd260",
+      "copyright": "Copyright (c) 2022, Rizal Budi Leksono",
+      "license_in_font": "Copyright (c) 2022, USER (<URL|email>), with Reserved Font Name Awi Gombong Sunda. This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL ----------------------------------------------"
+    },
+    {
+      "file": "sunda/Bahnoo pakuan.otf",
+      "redistributable": false,
+      "license": "CC-BY-NC-ND-4.0",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "10994ae1e84f4f1102cc847d24eb6c1d45e5479a8ba6ae267d19fd91f7ec67c6",
+      "copyright": "Aldila Dwiki Himawan",
+      "license_in_font": "This font is published under the Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0) license. In which you are free to:"
+    },
+    {
+      "file": "sunda/Carangcang Tihang Kuna.otf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "829f9541075c1799cb8b9d08a4978151d3399a45ca05e30a6dc3f7951322679d",
+      "copyright": "Copyright (c) 2022, Rizal Budi Leksono",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/Carangcang Tihang.otf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "e1c3e8291f4a0053a258e9c98bce3c15aaa67cc1757eee458d8aff9a685ea335",
+      "copyright": "Copyright (c) 2022, Rizal Budi Leksono",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/Caringin.otf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "3668e973d57107c46ea61fc87b957eedd87595fc0a1210b8cf9245bcdb8735c8",
+      "copyright": "Copyright (c) 2022, Rizal Budi Leksono",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/Gede Pangrango.otf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "8ed1b85ba56fb21904006c52f8785843c26ead617a7a5334fd591908c44870e3",
+      "copyright": "Copyright (c) 2022, Rizal Budi Leksono",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/Hanjuang.otf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "61c29749c43ba4e67d56748b08e7c647eaad821a449ee43919c0619c168f63c6",
+      "copyright": "Copyright (c) 2022, Rizal Budi Leksono",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/MalayaNgacarakan.ttf",
+      "redistributable": false,
+      "license": "free of charge (no redistribution grant)",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "14e99752cb6e9fef2831e71ce005b44982cf1b64ed97891787978d1ac7010a3b",
+      "copyright": "Font Aksara Sunda © Ramdan Ramdani - 17Ramz Fonts. 2014. Gratis Dibuat di Kota Tasikmalaya, Provinsi Jawa Barat - Indonesia \"PERHATIAN!!!\" Bentuk dari font ini bukanlah bentuk asli dari Aksara Sunda itu sendiri, melainkan hanya gaya penulisannya saja yg meniru dan mengadaptasikan. Sama halnya sepert",
+      "license_in_font": "Gratis"
+    },
+    {
+      "file": "sunda/Ngalagena.ttf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "9b1e3ba6d08a76cfe58d5b831b19809ada3a2059071ae16665263e6ea8a3b8b1",
+      "copyright": "Created by Dian Tresna Nugraha, 2005 with FontForge 1.0 (http://fontforge.sf.net)",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/NotoSansSundanese-Bold.ttf",
+      "redistributable": true,
+      "license": "OFL-1.1",
+      "used_for_training": true,
+      "source": "https://github.com/notofonts/sundanese",
+      "sha256": "b202131dee605b4bfee1dfe4e435ac8a4b2ec92e0febf6999c4bb6c3238f4770",
+      "copyright": "Copyright 2017 Google LLC. All Rights Reserved.",
+      "license_in_font": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This Font Software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing "
+    },
+    {
+      "file": "sunda/NotoSansSundanese-Regular.ttf",
+      "redistributable": true,
+      "license": "OFL-1.1",
+      "used_for_training": true,
+      "source": "https://github.com/notofonts/sundanese",
+      "sha256": "28282be9cce5a96e6b5baa3cc48044187f65d610879ff29b1dc5fe5ea465df6a",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/sundanese)",
+      "license_in_font": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL"
+    },
+    {
+      "file": "sunda/Sun Sarip.ttf",
+      "redistributable": true,
+      "license": "CC-BY-SA-4.0",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "399c2d6a162b18c0d499d677d841340113714510efda91d5facb7663ba3679ff",
+      "copyright": "CC BY-SA 4.0",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/Sundakelapa.otf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "409c9cf45514eae7f3ab5641fbedee0bab60160ae2f71cd509657f31f0ee0d2d",
+      "copyright": "Typeface © (your company). 2018. All Rights Reserved",
+      "license_in_font": "This font is made with the trial version of FontCreator. You may not use this font for commercial purposes."
+    },
+    {
+      "file": "sunda/SundaneseUnicode-2.0 (Kaganga).ttf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "44800881efed55720362ab0c00f70c2fb6f214c514ce596674518bd183df8aa2",
+      "copyright": "Tim Unicode Aksara Sunda `2011",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/Sundara-Latin 1.1.ttf",
+      "redistributable": false,
+      "license": "unknown",
+      "used_for_training": false,
+      "source": null,
+      "sha256": "0ac91f6146dbbd91918f88699885111b4fff8b8eb1bd1e0903d8fd7b6aed6c04",
+      "copyright": "Created by Ilham Nurwansah with FontForge 2.0",
+      "license_in_font": "Copyright (c) 2016, Ilham Nurwansah,,, (<http://ilhamnurwansah.wordpress.com|ilhamnurwansah@gmail.com>), with Reserved Font Name Sundara. This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is copied below, and is also available with a FAQ at: http://scripts.sil"
+    },
+    {
+      "file": "sunda/TGSilokaSundanese-Bold.otf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "44492f48ca8fbc8b0034baf19f4b16d50caf032be088f76ab91599e1b218d67a",
+      "copyright": "Copyright © 2019 by Muhammad Iqbal Firdaus. All rights reserved.",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/TGSilokaSundanese-Light.otf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "7a0b3fdb9a53c4386a2a8eb009728314f15123ba5a789cba09a255291655331c",
+      "copyright": "Copyright © 2019 by Muhammad Iqbal Firdaus. All rights reserved.",
+      "license_in_font": ""
+    },
+    {
+      "file": "sunda/TGSilokaSundanese-Regular.otf",
+      "redistributable": false,
+      "license": "all rights reserved",
+      "used_for_training": true,
+      "source": null,
+      "sha256": "57df6c0c0a051cb80443213a4491afa6b2f72b173aee31d3f397106167e44058",
+      "copyright": "Copyright © 2019 by Muhammad Iqbal Firdaus. All rights reserved.",
+      "license_in_font": ""
+    }
+  ]
+}
