@@ -41,7 +41,8 @@ jobs:
         run: python tools/lint_labels.py
 
   commits:
-    if: github.event_name == 'pull_request'
+    # Dependabot cannot add a sign-off; its pull requests are checked by the other jobs.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

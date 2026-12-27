@@ -60,7 +60,8 @@ Make commits atomic: each one builds, passes the tests and does one thing. Check
 Every commit must carry a `Signed-off-by:` line (`git commit -s`). By adding it you certify the
 [Developer Certificate of Origin 1.1](https://developercertificate.org/): that you wrote the
 change or otherwise have the right to submit it under the project's license. Contributions are
-licensed under Apache-2.0 (section 5 of the license); there is no CLA.
+licensed under Apache-2.0 (section 5 of the license); there is no CLA. Dependabot pull requests
+are the only exception to the sign-off check.
 
 ## Code style
 
