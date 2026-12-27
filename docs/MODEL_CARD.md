@@ -64,9 +64,15 @@ review by someone who reads the script.
 
 ## License of the weights
 
-The weights were trained on CC BY-SA text and on fonts under various licenses (above). Their
-license is set by the maintainers in the release notes of each model release; until then treat
-them as provided for evaluation and research.
+The released weights (V2.5 and later, unless a release says otherwise) are licensed under the
+[Apache License 2.0](../LICENSE), like the code.
+
+They were trained on CC BY-SA text and on images rendered with fonts under various licenses
+(above), some of them not free. No font file, glyph image or training sentence is distributed with
+the weights; this follows common practice for OCR and language models (for example Tesseract's
+models, trained on text rendered in many commercial fonts, and BERT, trained on Wikipedia, are both
+released under Apache-2.0). This is not legal advice: if your use depends on it, check the training
+sources yourself.
 
 ## Citation
 

@@ -44,6 +44,7 @@ memengaruhi hasil OCR.
 
 ## Lisensi
 
-Kode: [Apache-2.0](LICENSE). Data dan font mengikuti lisensinya masing-masing ([NOTICE](NOTICE)):
+Kode dan bobot model yang dirilis: [Apache-2.0](LICENSE) (lihat
+[model card](docs/MODEL_CARD.md#license-of-the-weights)). Data dan font mengikuti lisensinya masing-masing ([NOTICE](NOTICE)):
 korpus teks CC BY-SA 4.0, scan domain publik, font OFL / Apache / CC BY-SA. Data uji NusaAksara
 (non-komersial) hanya dipakai untuk evaluasi dan tidak disebarkan.

@@ -6,9 +6,10 @@ versions follow [Semantic Versioning](https://semver.org/) for the code and the 
 
 ## [Unreleased]
 
-## [2.5.0] - 2026-12-26
+## [2.5.0] - 2026-12-27
 
 First release as one repository (it replaces OCR-CRNN-AksaraJawa and OCR-CRNN-AksaraSunda).
+The V2.5 model weights are published with this release under Apache-2.0.
 
 ### Added
 - `aksara_ocr` package: recognizer, page pipeline (as in Lens), model-set discovery, command line
@@ -45,3 +46,6 @@ First release as one repository (it replaces OCR-CRNN-AksaraJawa and OCR-CRNN-Ak
 | V2.4 | 2026-12-22 | 90.5% | 95.7% | scanned book lines, Wikisource text, CER-based checkpoints |
 
 \* with the V2.4 page pipeline.
+
+[Unreleased]: https://github.com/ziii08/aksara-ocr/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/ziii08/aksara-ocr/releases/tag/v2.5.0

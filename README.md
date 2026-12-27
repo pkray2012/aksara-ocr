@@ -79,7 +79,8 @@ pull request, before/after numbers for anything that changes what the OCR reads.
 
 ## License
 
-Code: [Apache-2.0](LICENSE). Data and fonts keep their own licenses ([NOTICE](NOTICE),
+Code and released model weights: [Apache-2.0](LICENSE) (see the
+[model card](docs/MODEL_CARD.md#license-of-the-weights)). Data and fonts keep their own licenses ([NOTICE](NOTICE),
 [docs/DATA.md](docs/DATA.md)): text corpora CC BY-SA 4.0, scans public domain, fonts OFL / Apache /
 CC BY-SA. The NusaAksara test set (non-commercial) is used for evaluation only and not distributed.
 
